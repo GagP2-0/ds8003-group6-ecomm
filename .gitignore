@@ -1,0 +1,14 @@
+# Ignore large raw datasets, JAR binaries, and generated Iceberg/CSV outputs
+data/e-commerce_archive/*.csv
+data/*.csv
+jars/*.jar
+warehouse/
+outputs/
+*.log
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
