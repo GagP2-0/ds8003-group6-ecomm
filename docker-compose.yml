@@ -1,4 +1,4 @@
-services:
+﻿services:
   iceberg-spark:
     image: apache/spark:3.5.9-scala2.12-java17-python3-r-ubuntu
     container_name: iceberg-spark
@@ -12,9 +12,11 @@ services:
     environment:
       - SPARK_PUBLIC_DNS=localhost
       - HOME=/root
+      - PYSPARK_PYTHON=python3
     volumes:
       - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
       - ./jars:/opt/spark/extra-jars
       - ./warehouse:/opt/spark/warehouse
       - ./apps:/opt/spark/apps
       - ./data:/opt/spark/data
+      - ./outputs:/opt/spark/outputs

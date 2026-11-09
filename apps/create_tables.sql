@@ -1,3 +1,5 @@
+﻿CREATE NAMESPACE IF NOT EXISTS lakehouse.ecomm;
+
 CREATE OR REPLACE TABLE lakehouse.ecomm.customer (
     customer_id STRING,
     customer_name STRING,
@@ -9,11 +11,11 @@ CREATE OR REPLACE TABLE lakehouse.ecomm.customer (
     customer_country STRING,
     region STRING,
     customer_postal_code STRING,
-    customer_acquisition_cost FLOAT
+    customer_acquisition_cost DOUBLE
 ) USING iceberg
 PARTITIONED BY (customer_country);
 
-CREATE TEMPORARY VIEW customer_t  (
+CREATE OR REPLACE TEMPORARY VIEW customer_t (
     customer_id STRING,
     customer_name STRING,
     customer_age INT,
@@ -24,18 +26,18 @@ CREATE TEMPORARY VIEW customer_t  (
     customer_country STRING,
     region STRING,
     customer_postal_code STRING,
-    customer_acquisition_cost FLOAT
+    customer_acquisition_cost DOUBLE
 )
 USING csv
 OPTIONS(path '/opt/spark/data/e-commerce_archive/customer_master.csv', header 'true');
 
-select count(*) from customer_t;
+SELECT count(*) FROM customer_t;
 --25000
 
-insert into lakehouse.ecomm.customer
-select * from customer_t;
+INSERT INTO lakehouse.ecomm.customer
+SELECT * FROM customer_t;
 
-select count(*) from lakehouse.ecomm.customer;
+SELECT count(*) FROM lakehouse.ecomm.customer;
 --25000
 
 CREATE OR REPLACE TABLE lakehouse.ecomm.sales (
@@ -62,10 +64,10 @@ CREATE OR REPLACE TABLE lakehouse.ecomm.sales (
     warehouse STRING,
     delivery_days INT,
     estimated_delivery_days INT,
-    delivery_status STRING, 
+    delivery_status STRING,
     return_status STRING,
     return_reason STRING,
-    customer_rating FLOAT,
+    customer_rating DOUBLE,
     review_sentiment STRING,
     customer_review STRING,
     marketing_channel STRING,
@@ -74,22 +76,21 @@ CREATE OR REPLACE TABLE lakehouse.ecomm.sales (
     loyalty_points_earned INT,
     loyalty_points_redeemed INT,
     quantity INT,
-    gross_sales FLOAT,
-    discount_amount FLOAT,
-    tax_amount FLOAT,
-    shipping_cost FLOAT,
-    net_sales FLOAT,
-    product_cost FLOAT,
-    profit FLOAT,
-    profit_margin_percentage FLOAT,
-    customer_lifetime_value FLOAT,
+    gross_sales DOUBLE,
+    discount_amount DOUBLE,
+    tax_amount DOUBLE,
+    shipping_cost DOUBLE,
+    net_sales DOUBLE,
+    product_cost DOUBLE,
+    profit DOUBLE,
+    profit_margin_percentage DOUBLE,
+    customer_lifetime_value DOUBLE,
     is_repeat_customer STRING,
     customer_order_count INT
-    ) USING iceberg
-    PARTITIONED BY (days(order_date));
+) USING iceberg
+PARTITIONED BY (months(order_date));
 
-
-CREATE TEMPORARY VIEW sales_t (
+CREATE OR REPLACE TEMPORARY VIEW sales_t (
     order_id STRING,
     order_date DATE,
     order_time STRING,
@@ -113,10 +114,10 @@ CREATE TEMPORARY VIEW sales_t (
     warehouse STRING,
     delivery_days INT,
     estimated_delivery_days INT,
-    delivery_status STRING, 
+    delivery_status STRING,
     return_status STRING,
     return_reason STRING,
-    customer_rating FLOAT,
+    customer_rating DOUBLE,
     review_sentiment STRING,
     customer_review STRING,
     marketing_channel STRING,
@@ -125,70 +126,68 @@ CREATE TEMPORARY VIEW sales_t (
     loyalty_points_earned INT,
     loyalty_points_redeemed INT,
     quantity INT,
-    gross_sales FLOAT,
-    discount_amount FLOAT,
-    tax_amount FLOAT,
-    shipping_cost FLOAT,
-    net_sales FLOAT,
-    product_cost FLOAT,
-    profit FLOAT,
-    profit_margin_percentage FLOAT,
-    customer_lifetime_value FLOAT,
+    gross_sales DOUBLE,
+    discount_amount DOUBLE,
+    tax_amount DOUBLE,
+    shipping_cost DOUBLE,
+    net_sales DOUBLE,
+    product_cost DOUBLE,
+    profit DOUBLE,
+    profit_margin_percentage DOUBLE,
+    customer_lifetime_value DOUBLE,
     is_repeat_customer STRING,
     customer_order_count INT
-)USING csv
+) USING csv
 OPTIONS(path '/opt/spark/data/e-commerce_archive/ecommerce_sales_customer_analytics_150k.csv', header 'true');
 
-select count(*) from sales_t;
+SELECT count(*) FROM sales_t;
 --138116
 
-insert into lakehouse.ecomm.sales
-select * from sales_t;
+INSERT INTO lakehouse.ecomm.sales
+SELECT * FROM sales_t;
 
-select count(*) from lakehouse.ecomm.sales;
+SELECT count(*) FROM lakehouse.ecomm.sales;
 --138116
-
 
 CREATE OR REPLACE TABLE lakehouse.ecomm.orders (
     order_id STRING,
     product_id STRING,
     quantity INT,
-    unit_price FLOAT,
-    discount_percentage FLOAT,
-    discount_amount FLOAT,
-    gross_sales FLOAT,
-    tax_amount FLOAT,
-    shipping_cost FLOAT,
-    net_sales FLOAT,
-    product_cost FLOAT,
-    profit FLOAT
+    unit_price DOUBLE,
+    discount_percentage DOUBLE,
+    discount_amount DOUBLE,
+    gross_sales DOUBLE,
+    tax_amount DOUBLE,
+    shipping_cost DOUBLE,
+    net_sales DOUBLE,
+    product_cost DOUBLE,
+    profit DOUBLE
 ) USING iceberg
-PARTITIONED BY (product_id);
+PARTITIONED BY (bucket(8, product_id));
 
-
-CREATE TEMPORARY VIEW orders_t (
+CREATE OR REPLACE TEMPORARY VIEW orders_t (
     order_id STRING,
     product_id STRING,
     quantity INT,
-    unit_price FLOAT,
-    discount_percentage FLOAT,
-    discount_amount FLOAT,
-    gross_sales FLOAT,
-    tax_amount FLOAT,
-    shipping_cost FLOAT,
-    net_sales FLOAT,
-    product_cost FLOAT,
-    profit FLOAT
+    unit_price DOUBLE,
+    discount_percentage DOUBLE,
+    discount_amount DOUBLE,
+    gross_sales DOUBLE,
+    tax_amount DOUBLE,
+    shipping_cost DOUBLE,
+    net_sales DOUBLE,
+    product_cost DOUBLE,
+    profit DOUBLE
 ) USING csv
 OPTIONS(path '/opt/spark/data/e-commerce_archive/order_items.csv', header 'true');
 
-select count(*) from orders_t;
+SELECT count(*) FROM orders_t;
 --397569
 
-insert into lakehouse.ecomm.orders 
-select * from orders_t;
+INSERT INTO lakehouse.ecomm.orders
+SELECT * FROM orders_t;
 
-select count(*) from lakehouse.ecomm.orders;
+SELECT count(*) FROM lakehouse.ecomm.orders;
 --397569
 
 CREATE OR REPLACE TABLE lakehouse.ecomm.products (
@@ -198,32 +197,30 @@ CREATE OR REPLACE TABLE lakehouse.ecomm.products (
     product_subcategory STRING,
     brand STRING,
     supplier STRING,
-    unit_price FLOAT,
-    product_cost FLOAT,
-    product_rating FLOAT
+    unit_price DOUBLE,
+    product_cost DOUBLE,
+    product_rating DOUBLE
 ) USING iceberg
-PARTITIONED BY (product_id);
+PARTITIONED BY (product_category);
 
-
-
-CREATE TEMPORARY VIEW products_t (
-   product_id STRING,
+CREATE OR REPLACE TEMPORARY VIEW products_t (
+    product_id STRING,
     product_name STRING,
     product_category STRING,
     product_subcategory STRING,
     brand STRING,
     supplier STRING,
-    unit_price FLOAT,
-    product_cost FLOAT,
-    product_rating FLOAT
+    unit_price DOUBLE,
+    product_cost DOUBLE,
+    product_rating DOUBLE
 ) USING csv
 OPTIONS(path '/opt/spark/data/e-commerce_archive/product_catalog.csv', header 'true');
 
-select count(*) from products_t;
+SELECT count(*) FROM products_t;
 --1175
 
-insert into lakehouse.ecomm.products
-select * from products_t;
+INSERT INTO lakehouse.ecomm.products
+SELECT * FROM products_t;
 
-select count(*) from lakehouse.ecomm.products;
+SELECT count(*) FROM lakehouse.ecomm.products;
 --1175
