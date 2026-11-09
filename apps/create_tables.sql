@@ -1,5 +1,5 @@
-﻿CREATE NAMESPACE IF NOT EXISTS lakehouse.ecomm;
-
+CREATE NAMESPACE IF NOT EXISTS lakehouse.ecomm;
+ 
 CREATE OR REPLACE TABLE lakehouse.ecomm.customer (
     customer_id STRING,
     customer_name STRING,
@@ -14,6 +14,8 @@ CREATE OR REPLACE TABLE lakehouse.ecomm.customer (
     customer_acquisition_cost DOUBLE
 ) USING iceberg
 PARTITIONED BY (customer_country);
+
+
 
 CREATE OR REPLACE TEMPORARY VIEW customer_t (
     customer_id STRING,
