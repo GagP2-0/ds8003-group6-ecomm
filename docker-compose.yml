@@ -1,0 +1,20 @@
+services:
+  iceberg-spark:
+    image: apache/spark:3.5.9-scala2.12-java17-python3-r-ubuntu
+    container_name: iceberg-spark
+    hostname: iceberg-spark
+    user: root
+    restart: unless-stopped
+    stop_grace_period: 20s
+    command: ["/bin/bash", "-c", "sleep infinity"]
+    ports:
+      - "4040:4040"
+    environment:
+      - SPARK_PUBLIC_DNS=localhost
+      - HOME=/root
+    volumes:
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+      - ./jars:/opt/spark/extra-jars
+      - ./warehouse:/opt/spark/warehouse
+      - ./apps:/opt/spark/apps
+      - ./data:/opt/spark/data

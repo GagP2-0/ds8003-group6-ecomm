@@ -1,0 +1,32 @@
+docker compose start
+docker exec -it iceberg-spark bash
+cd /tmp
+/opt/spark/bin/spark-sql --conf spark.executor.memory=6G -f /opt/spark/apps/create_tables.sql
+
+SHOW DATABASES;
+-> should see 'ecomm'
+
+USE ecomm;
+SHOW tables;
+-> should see orders, products, customer, sales
+
+select count(*) from ecomm.orders;
+select count(*) from ecomm.products;
+select count(*) from ecomm.customer;
+select count(*) from ecomm.sales;
+
+count(1)
+397569
+Time taken: 0.28 seconds, Fetched 1 row(s)
+spark-sql (ecomm)> select count(*) from ecomm.products;
+count(1)
+1175
+Time taken: 0.142 seconds, Fetched 1 row(s)
+spark-sql (ecomm)> select count(*) from ecomm.customer;
+count(1)
+25000
+Time taken: 0.263 seconds, Fetched 1 row(s)
+spark-sql (ecomm)> select count(*) from ecomm.sales;
+count(1)
+138116
+Time taken: 0.372 seconds, Fetched 1 row(s)
