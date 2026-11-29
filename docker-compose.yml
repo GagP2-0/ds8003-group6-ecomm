@@ -1,22 +1,144 @@
 ﻿services:
-  iceberg-spark:
+  spark-master:
     image: apache/spark:3.5.9-scala2.12-java17-python3-r-ubuntu
-    container_name: iceberg-spark
-    hostname: iceberg-spark
-    user: root
+    container_name: spark-master
+    hostname: spark-master
     restart: unless-stopped
     stop_grace_period: 20s
-    command: ["/bin/bash", "-c", "sleep infinity"]
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
     ports:
-      - "4040:4040"
+      - "8080:8080"
+      - "7077:7077"
     environment:
       - SPARK_PUBLIC_DNS=localhost
-      - HOME=/root
-      - PYSPARK_PYTHON=python3
+      - SPARK_CONF_DIR=/opt/spark/conf
     volumes:
-      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
-      - ./jars:/opt/spark/extra-jars
-      - ./warehouse:/opt/spark/warehouse
       - ./apps:/opt/spark/apps
       - ./data:/opt/spark/data
+      - ./jars:/opt/spark/extra-jars
+      - ./warehouse:/opt/spark/warehouse
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
       - ./outputs:/opt/spark/outputs
+
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080 || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  spark-worker:
+    image: apache/spark:3.5.9-scala2.12-java17-python3-r-ubuntu
+    container_name: spark-worker
+    hostname: spark-worker
+    restart: unless-stopped
+    stop_grace_period: 20s
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    ports:
+      - "8081:8081"
+    environment:
+      - SPARK_WORKER_CORES=2
+      - SPARK_WORKER_MEMORY=8g
+      - SPARK_PUBLIC_DNS=localhost
+      - SPARK_CONF_DIR=/opt/spark/conf
+    volumes:
+      - ./apps:/opt/spark/apps
+      - ./data:/opt/spark/data
+      - ./jars:/opt/spark/extra-jars
+      - ./warehouse:/opt/spark/warehouse
+      - ./conf/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf
+      - ./outputs:/opt/spark/outputs
+
+    depends_on:
+      spark-master:
+        condition: service_healthy
+
+  neo4j:
+    image: neo4j:5.26-community
+    container_name: neo4j
+    hostname: neo4j
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      - NEO4J_AUTH=neo4j/ds8003-lab06
+      - NEO4J_PLUGINS=["apoc", "graph-data-science"]
+      - NEO4J_server_memory_heap_initial__size=512m
+      - NEO4J_server_memory_heap_max__size=1G
+      - NEO4J_server_memory_pagecache_size=256m
+    volumes:
+      - neo4j-data:/data
+      - ./outputs:/var/lib/neo4j/import
+
+  ontop:
+    image: ontop/ontop:5.5.0
+    container_name: ontop
+    hostname: ontop
+    profiles: ["lab07"]
+    restart: "no"
+    ports:
+      - "8090:8080"
+    environment:
+      - ONTOP_ONTOLOGY_FILE=/opt/ontop/input/openflights.ttl
+      - ONTOP_MAPPING_FILE=/opt/ontop/input/openflights.obda
+      - ONTOP_PROPERTIES_FILE=/opt/ontop/input/openflights.properties
+      - ONTOP_LENSES_FILE=/opt/ontop/input/openflights.lenses.json
+      - ONTOP_DEV_MODE=true
+      - ONTOP_WAIT_FOR=spark-master:10000
+    volumes:
+      - ./data/lab07/ontop:/opt/ontop/input
+      - ./data/lab07/jdbc:/opt/ontop/jdbc
+    depends_on:
+      spark-master:
+        condition: service_healthy
+
+  # ---- NEW for Lab 8: search engine, free Basic licence -----------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.5
+    container_name: elasticsearch
+    hostname: elasticsearch
+    profiles: ["lab08"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+    mem_limit: 2g
+    ports:
+      - "9200:9200"
+    environment:
+      - node.name=es-lab
+      - cluster.name=ds8003
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.ml.enabled=false
+      - xpack.license.self_generated.type=basic
+      - ingest.geoip.downloader.enabled=false
+      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # ---- NEW for Lab 8: MCP server, optional last part of the lab ---------
+  mcp:
+    image: docker.elastic.co/mcp/elasticsearch
+    container_name: mcp
+    hostname: mcp
+    profiles: ["lab08-mcp"]
+    restart: "no"
+    command: ["http"]
+    ports:
+      - "8091:8080"
+    environment:
+      - ES_URL=http://elasticsearch:9200
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+volumes:
+  neo4j-data:
+  es-data:          # NEW for Lab 8

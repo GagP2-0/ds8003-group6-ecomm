@@ -5,6 +5,9 @@ jars/*.jar
 warehouse/
 outputs/
 *.log
+data/e-commerce_archive/*.csv
+data/e-commerce_archive/*.json
+data/project/
 
 # OS & IDE files
 .DS_Store
