@@ -1,4 +1,4 @@
-# Pull the repository to you local, example if using windows pull it to C:\\users\{your username}\ds8003-group6-ecomm folder
+# Pull the repository to your local, example if using windows pull it to C:\\users\{your username}\ds8003-group6-ecomm folder
 
 # Open Powershell and change directory to C:\\users\{your username}\ds8003-group6-ecomm
 
