@@ -1,1 +1,14 @@
-We will add details here on how to execute the project. Read project proposal for details on what we are trying to achieve in this project
+# Stage 1: Load 4 Bronze tables into local.ecomm
+docker exec -it spark-master /opt/spark/bin/spark-sql -f /opt/spark/apps/create_tables.sql
+
+# Stage 2: Verify Bronze row counts AND mandatory 16,886 late-delivery validation
+docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/01_source_tables.py
+
+# Stage 3: Build & validate 4 Silver tables in local.silver
+docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/02_build_silver.py --overwrite
+
+# Stage 4: Build & validate 7 Gold tables in local.gold
+docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/03_build_gold.py --overwrite
+
+# Stage 5: Run read-only 15-table inventory & schema snapshot
+docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/04_inventory.py
