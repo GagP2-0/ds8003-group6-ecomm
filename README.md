@@ -21,3 +21,13 @@ docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/03_buil
 
 # Stage 5: Run read-only 15-table inventory & schema snapshot
 docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/04_inventory.py
+
+# Insights
+# Product - execute python file for insights and to generate csv's for new4j
+docker exec -it spark-master /opt/spark/bin/spark-submit /opt/spark/apps/insights/01_products_insights.py
+# Copy Spark part-files to clean filenames inside .\outputs\ (mounted to /var/lib/neo4j/import)
+Copy-Item ".\outputs\products_insight\neo4j_product_nodes\part-*.csv" ".\outputs\neo4j_products.csv" -Force
+Copy-Item ".\outputs\products_insight\neo4j_copurchase_edges\part-*.csv" ".\outputs\neo4j_bundles.csv" -Force
+# open http://localhost:7474 (Username: neo4j, Password: #########), and run each block in apps\insights\02_products_neo4j.cypher in order
+
+
