@@ -1,3 +1,12 @@
+# Pull the repository to your local, example if using windows pull it to C:\\users\{your username}\ds8003-group6-ecomm folder
+
+# Open Powershell and change directory to C:\\users\{your username}\ds8003-group6-ecomm
+
+# Start the new Spark Master + Spark Worker + Neo4j stack 
+(You might need to delete older spark-master, spark-worker, or neo4j container left over from Labs 6–8, remove them first with docker rm -f spark-master spark-worker neo4j)
+
+docker compose up -d
+
 # Stage 1: Load 4 Bronze tables into local.ecomm
 docker exec -it spark-master /opt/spark/bin/spark-sql -f /opt/spark/apps/create_tables.sql
 
